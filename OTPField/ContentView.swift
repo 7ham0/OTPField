@@ -8,41 +8,92 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var otp: [String] = Array(repeating: "", count: 4)
-    @FocusState private var focusedIndex: Int?
-
+    private var maxCharacters: Int
+    @State private var otpText: String = ""
+    @FocusState private var isKeyboardShowing: Bool
+    
+    @State private var cursorIsVisible = true
+    
+    init(maxCharacters: Int = 4) {
+        self.maxCharacters = maxCharacters
+    }
+    
     var body: some View {
-        HStack(spacing: 10) {
-            ForEach(0..<4, id: \.self) { index in
-                TextField("", text: $otp[index])
-                    .font(.title)
-                    .frame(width: 52, height: 74)
-                    .background(Color(.systemGray6))
-                    .cornerRadius(16)
-                    .multilineTextAlignment(.center)
+        
+        VStack {
+            
+            HStack {
+                ForEach(0..<maxCharacters, id: \.self) { index in
+                    OTPTextBox(index)
+                }
+            }
+            .background(content:{
+                TextField("", text: $otpText.limit(maxCharacters))
                     .keyboardType(.numberPad)
-                    .focused($focusedIndex, equals: index)
-                    .onChange(of: otp[index]) { oldValue, newValue in
-                        guard focusedIndex == index else { return }
-                        if newValue == "" && index > 0 {
-                            
-                            focusedIndex = index - 1
-                        } else if newValue.count > 1 {
-                            
-                            let endIndex = index + newValue.count
-                            if endIndex <= otp.endIndex {
-                                otp.replaceSubrange(index..<endIndex, with: newValue.map { String($0) })
-                                focusedIndex = endIndex - 1
-                            } else {
-                                otp[index] = String(newValue[newValue.startIndex])
-                            }
-                        }
-                    }
+                    .textContentType(.oneTimeCode)
+                    .frame(width: 1, height: 1)
+                    .opacity(0.001)
+                    .blendMode(.screen)
+                    .focused($isKeyboardShowing)
+            })
+            .contentShape(Rectangle())
+            .onTapGesture {
+                isKeyboardShowing.toggle()
             }
         }
-        .onAppear {
-            focusedIndex = 0
+    }
+    
+    // MARK: OTP Text Box
+    @ViewBuilder
+    func OTPTextBox(_ index: Int) -> some View {
+        ZStack {
+            if otpText.count > index {
+                let startIndex = otpText.startIndex
+                let charIndex = otpText.index(startIndex, offsetBy: index)
+                let charToString = String(otpText[charIndex])
+                Text(charToString)
+            } else {
+                Text(" ")
+            }
         }
+        .frame(width: 52, height: 74)
+        .background {
+            
+            let status = (isKeyboardShowing && otpText.count == index)
+            ZStack {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(status ? Constants.Button03Tertiary03Active :
+                                Constants.Border10InputBorderNew, lineWidth: 0.5)
+                    .animation(.easeInOut.delay(0.1), value: status)
+                if status == true {
+                    Rectangle()
+                        .frame(width: 1, height: 36)
+                        .foregroundColor(.black)
+                        .opacity(cursorIsVisible ? 1 : 0)
+                        .animation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true), value: cursorIsVisible)
+                        .onAppear {
+                            cursorIsVisible.toggle()
+                        }
+                }
+            }
+        }
+    }
+    
+    struct Constants {
+        static let Border10InputBorderNew: Color = Color(red: 0.87, green: 0.87, blue: 0.88)
+        static let Button03Tertiary03Active: Color = Color(red: 0.19, green: 0.19, blue: 0.19)
+    }
+}
+
+extension Binding where Value == String {
+    
+    func limit(_ length: Int) -> Self {
+        if wrappedValue.count > length {
+            DispatchQueue.main.async {
+                self.wrappedValue = String(self.wrappedValue.prefix(length))
+            }
+        }
+        return self
     }
 }
 
