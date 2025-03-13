@@ -13,6 +13,7 @@ struct ContentView: View {
     @FocusState private var isKeyboardShowing: Bool
     
     @State private var cursorIsVisible = true
+    @State private var hiddenIndexes: [Int] = []
     
     init(maxCharacters: Int = 4) {
         self.maxCharacters = maxCharacters
@@ -51,9 +52,28 @@ struct ContentView: View {
                 let startIndex = otpText.startIndex
                 let charIndex = otpText.index(startIndex, offsetBy: index)
                 let charToString = String(otpText[charIndex])
-                Text(charToString)
+                
+                if hiddenIndexes.contains(index) {
+                    Rectangle()
+                        .foregroundColor(.clear)
+                        .frame(width: 8, height: 8)
+                        .background(.black)
+                        .cornerRadius(8)
+                } else {
+                    Text(charToString)
+                        .onAppear {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                hiddenIndexes.append(index)
+                            }
+                        }
+                }
             } else {
                 Text(" ")
+                    .onAppear {
+                        if !hiddenIndexes.isEmpty {
+                            hiddenIndexes.removeLast()
+                        }
+                    }
             }
         }
         .frame(width: 52, height: 74)
@@ -64,7 +84,7 @@ struct ContentView: View {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .stroke(status ? Constants.Button03Tertiary03Active :
                                 Constants.Border10InputBorderNew, lineWidth: 0.5)
-                    .animation(.easeInOut.delay(0.1), value: status)
+                    .animation(.easeInOut.delay(0.03), value: status)
                 if status == true {
                     Rectangle()
                         .frame(width: 1, height: 36)
