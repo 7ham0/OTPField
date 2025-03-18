@@ -12,11 +12,13 @@ struct ContentView: View {
     @State private var otpText: String = ""
     @FocusState private var isKeyboardShowing: Bool
     
+    @State private var errorState: Bool
     @State private var cursorIsVisible = true
     @State private var hiddenIndexes: [Int] = []
     
-    init(maxCharacters: Int = 4) {
+    init(maxCharacters: Int = 4, isError: Bool = false) {
         self.maxCharacters = maxCharacters
+        self.errorState = isError
     }
     
     var body: some View {
@@ -25,7 +27,7 @@ struct ContentView: View {
             
             HStack {
                 ForEach(0..<maxCharacters, id: \.self) { index in
-                    OTPTextBox(index)
+                    OTPTextBox(index, isError: errorState)
                 }
             }
             .background(content:{
@@ -41,12 +43,19 @@ struct ContentView: View {
             .onTapGesture {
                 isKeyboardShowing.toggle()
             }
+            .onChange(of: otpText) { oldValue, newValue in
+                if errorState {
+                    otpText = ""
+                } else if otpText.count > .zero {
+                    errorState = false
+                }
+            }
         }
     }
     
     // MARK: OTP Text Box
     @ViewBuilder
-    func OTPTextBox(_ index: Int) -> some View {
+    func OTPTextBox(_ index: Int, isError: Bool = false) -> some View {
         ZStack {
             if otpText.count > index {
                 let startIndex = otpText.startIndex
@@ -81,10 +90,16 @@ struct ContentView: View {
             
             let status = (isKeyboardShowing && otpText.count == index)
             ZStack {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(status ? Constants.Button03Tertiary03Active :
-                                Constants.Border10InputBorderNew, lineWidth: 0.5)
-                    .animation(.easeInOut.delay(0.03), value: status)
+                if isError {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(.red, lineWidth: 0.5)
+                        .animation(.easeInOut.delay(0.03), value: status)
+                } else {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(status ? Constants.inputBorderColorEnabled :
+                                    Constants.inputBorderColorDisabled, lineWidth: 0.5)
+                        .animation(.easeInOut.delay(0.03), value: status)
+                }
                 if status == true {
                     Rectangle()
                         .frame(width: 1, height: 36)
@@ -100,8 +115,8 @@ struct ContentView: View {
     }
     
     struct Constants {
-        static let Border10InputBorderNew: Color = Color(red: 0.87, green: 0.87, blue: 0.88)
-        static let Button03Tertiary03Active: Color = Color(red: 0.19, green: 0.19, blue: 0.19)
+        static let inputBorderColorDisabled: Color = Color(red: 0.87, green: 0.87, blue: 0.88)
+        static let inputBorderColorEnabled: Color = Color(red: 0.19, green: 0.19, blue: 0.19)
     }
 }
 
