@@ -8,30 +8,23 @@
 import SwiftUI
 
 struct ContentView: View {
-    private var maxCharacters: Int
+    @ObservedObject var viewModel: OTPViewModel
+    
     @State private var otpText: String = ""
     @FocusState private var isKeyboardShowing: Bool
     
-    @State private var errorState: Bool
     @State private var cursorIsVisible = true
     @State private var hiddenIndexes: [Int] = []
     
-    init(maxCharacters: Int = 4, isError: Bool = false) {
-        self.maxCharacters = maxCharacters
-        self.errorState = isError
-    }
-    
     var body: some View {
-        
         VStack {
-            
             HStack {
-                ForEach(0..<maxCharacters, id: \.self) { index in
-                    OTPTextBox(index, isError: errorState)
+                ForEach(0..<viewModel.maxCharacters, id: \.self) { index in
+                    OTPTextBox(index, isError: viewModel.isError)
                 }
             }
-            .background(content:{
-                TextField("", text: $otpText.limit(maxCharacters))
+            .background(content: {
+                TextField("", text: $otpText.limit(viewModel.maxCharacters))
                     .keyboardType(.numberPad)
                     .textContentType(.oneTimeCode)
                     .frame(width: 1, height: 1)
@@ -44,16 +37,15 @@ struct ContentView: View {
                 isKeyboardShowing.toggle()
             }
             .onChange(of: otpText) { oldValue, newValue in
-                if errorState {
+                if viewModel.isError {
                     otpText = ""
                 } else if otpText.count > .zero {
-                    errorState = false
+                    viewModel.isError = false
                 }
             }
         }
     }
     
-    // MARK: OTP Text Box
     @ViewBuilder
     func OTPTextBox(_ index: Int, isError: Bool = false) -> some View {
         ZStack {
@@ -87,7 +79,6 @@ struct ContentView: View {
         }
         .frame(width: 52, height: 74)
         .background {
-            
             let status = (isKeyboardShowing && otpText.count == index)
             ZStack {
                 if isError {
@@ -100,7 +91,7 @@ struct ContentView: View {
                                     Constants.inputBorderColorDisabled, lineWidth: 0.5)
                         .animation(.easeInOut.delay(0.03), value: status)
                 }
-                if status == true {
+                if status {
                     Rectangle()
                         .frame(width: 1, height: 36)
                         .foregroundColor(.black)
@@ -121,7 +112,6 @@ struct ContentView: View {
 }
 
 extension Binding where Value == String {
-    
     func limit(_ length: Int) -> Self {
         if wrappedValue.count > length {
             DispatchQueue.main.async {
@@ -133,5 +123,5 @@ extension Binding where Value == String {
 }
 
 #Preview {
-    ContentView()
+    ContentView(viewModel: OTPViewModel(maxCharacters: 4, isError: false))
 }

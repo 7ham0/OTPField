@@ -11,7 +11,7 @@ import SwiftUI
 struct OTPFieldApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ContentView(viewModel: OTPViewModel(maxCharacters: 6, isError: false))
         }
     }
 }
